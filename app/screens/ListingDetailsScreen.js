@@ -1,17 +1,21 @@
 import React from "react";
-import { View, Image, StyleSheet } from "react-native";
-import AppText from "../components/AppText";
+import { View, Image, StyleSheet, ScrollView } from "react-native";
 
-import ListItem from "../components/ListItem";
 import colors from "../config/colors";
+import ListItem from "../components/lists/ListItem";
+import Text from "../components/Text";
 
-function ListingDetailsScreen(props) {
+function ListingDetailsScreen({ route }) {
+  const listing = route.params;
+
   return (
-    <View>
-      <Image style={styles.image} source={require("../assets/jacket.jpg")} />
+    <ScrollView style={styles.container}>
+      <Image style={styles.image} source={{ uri: listing.images[0].url }} />
       <View style={styles.detailsContainer}>
-        <AppText style={styles.title}>Red jacket</AppText>
-        <AppText style={styles.subTitle}> Zara Size Medium </AppText>
+        <Text style={styles.title}>{listing.title}</Text>
+        {listing.description && (
+          <Text style={styles.description}>{listing.description}</Text>
+        )}
         <View style={styles.userContainer}>
           <ListItem
             image={require("../assets/mosh.jpg")}
@@ -20,11 +24,15 @@ function ListingDetailsScreen(props) {
           />
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.light,
+  },
   detailsContainer: {
     padding: 20,
   },
@@ -32,7 +40,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 300,
   },
-  subTitle: {
+  price: {
     color: colors.secondary,
     fontWeight: "bold",
     fontSize: 20,
@@ -41,6 +49,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "500",
+  },
+  description: {
+    fontSize: 16,
+    color: colors.medium,
+    marginVertical: 10,
   },
   userContainer: {
     marginVertical: 40,

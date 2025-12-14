@@ -1,9 +1,14 @@
 import React from "react";
-import { View } from "react-native";
-
-import ViewImageScreen from "./app/screens/ViewImageScreen";
-import ListingDetailsScreen from "./app/screens/ListingDetailsScreen";
+import { NavigationContainer } from "@react-navigation/native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import AppNavigator from "./app/navigation/AppNavigator"; // your main navigator
 
 export default function App() {
-  return <ListingDetailsScreen />;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <NavigationContainer>
+        <AppNavigator />
+      </NavigationContainer>
+    </GestureHandlerRootView>
+  );
 }
