@@ -83,17 +83,22 @@ function ListingEditScreen() {
   const location = useLocation();
   const [uploadVisible, setUploadVisible] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [uploadMessage, setUploadMessage] = useState("Uploading...");
 
   const handleSubmit = async (listing, { resetForm }) => {
     console.log("Submitting form data:", listing);
 
     setProgress(0);
+    setUploadMessage("Uploading...");
     setUploadVisible(true);
 
     try {
       const result = await listingsApi.addListing(
         { ...listing, location },
-        (progress) => setProgress(progress)
+        (progress) => {
+          console.log("Upload progress:", progress);
+          setProgress(progress);
+        }
       );
 
       console.log("API response:", result);
@@ -105,7 +110,11 @@ function ListingEditScreen() {
           data: result.data,
         });
 
-        setUploadVisible(false);
+        setUploadMessage("Upload failed");
+        // Keep visible for a moment to show error
+        setTimeout(() => {
+          setUploadVisible(false);
+        }, 1500);
 
         // Try to show specific error message from backend
         let errorMessage = "Could not save the listing";
@@ -121,10 +130,21 @@ function ListingEditScreen() {
       }
 
       console.log("Listing saved successfully!");
-      resetForm();
+      setUploadMessage("Upload complete!");
+      setProgress(100);
+
+      // Reset form after successful upload
+      setTimeout(() => {
+        setUploadVisible(false);
+        resetForm();
+        setProgress(0);
+      }, 1000);
     } catch (error) {
       console.error("Unexpected error:", error);
-      setUploadVisible(false);
+      setUploadMessage("Upload failed");
+      setTimeout(() => {
+        setUploadVisible(false);
+      }, 1500);
       alert("An unexpected error occurred: " + error.message);
     }
   };
@@ -135,6 +155,7 @@ function ListingEditScreen() {
         onDone={() => setUploadVisible(false)}
         progress={progress}
         visible={uploadVisible}
+        message={uploadMessage}
       />
       <Form
         initialValues={{
@@ -148,6 +169,13 @@ function ListingEditScreen() {
       >
         <FormImagePicker name="images" />
         <FormField maxLength={255} name="title" placeholder="Title" />
+        <FormField
+          maxLength={255}
+          multiline
+          name="description"
+          numberOfLines={3}
+          placeholder="Description"
+        />
         <Picker
           items={categories}
           name="category"
@@ -155,13 +183,6 @@ function ListingEditScreen() {
           PickerItemComponent={CategoryPickerItem}
           placeholder="Category"
           width="100%"
-        />
-        <FormField
-          maxLength={255}
-          multiline
-          name="description"
-          numberOfLines={3}
-          placeholder="Description"
         />
         <SubmitButton title="Post" />
       </Form>

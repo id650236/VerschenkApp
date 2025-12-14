@@ -1,24 +1,74 @@
-import React from "react";
-import { View, TextInput, StyleSheet } from "react-native";
+import React, { useState } from "react";
+import { View, TextInput, StyleSheet, Text } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import defaultStyles from "../config/styles";
 
-function AppTextInput({ icon, width = "100%", ...otherProps }) {
+function AppTextInput({
+  icon,
+  width = "100%",
+  placeholder,
+  value,
+  ...otherProps
+}) {
+  const [isFocused, setIsFocused] = useState(false);
+
+  // Show label at top-left when input has value or is focused
+  const showTopLabel = isFocused || !!value;
+
   return (
     <View style={[styles.container, { width }]}>
       {icon && (
         <MaterialCommunityIcons
           name={icon}
           size={20}
-          color={defaultStyles.colors.medium}
+          color={
+            isFocused
+              ? defaultStyles.colors.primary
+              : defaultStyles.colors.medium
+          }
           style={styles.icon}
         />
       )}
-      <TextInput
-        placeholderTextColor={defaultStyles.colors.medium}
-        style={[styles.textInput, { flex: 1 }]}
-        {...otherProps}
-      />
+
+      <View style={styles.inputContainer}>
+        {/* Label at top-left when filled/focused */}
+        {showTopLabel && placeholder && (
+          <Text
+            style={[
+              styles.topLabel,
+              {
+                color: isFocused
+                  ? defaultStyles.colors.primary
+                  : defaultStyles.colors.medium,
+              },
+            ]}
+          >
+            {placeholder}
+          </Text>
+        )}
+
+        {/* TextInput with bottom border */}
+        <View
+          style={[
+            styles.inputWrapper,
+            {
+              borderBottomColor: isFocused
+                ? defaultStyles.colors.primary
+                : defaultStyles.colors.medium,
+            },
+          ]}
+        >
+          <TextInput
+            placeholder={showTopLabel ? "" : placeholder}
+            placeholderTextColor={defaultStyles.colors.medium}
+            style={styles.textInput}
+            value={value}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            {...otherProps}
+          />
+        </View>
+      </View>
     </View>
   );
 }
@@ -26,27 +76,32 @@ function AppTextInput({ icon, width = "100%", ...otherProps }) {
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     backgroundColor: defaultStyles.colors.white,
-    borderWidth: 1,
-    borderColor: defaultStyles.colors.light,
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginVertical: 10,
-    elevation: 1, // subtle shadow for Android
-    shadowColor: "#000", // iOS shadow
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+    marginVertical: 16,
+    width: "100%",
   },
   icon: {
-    marginRight: 10,
+    marginTop: 28, // Align with input text baseline
+    marginRight: 12,
+  },
+  inputContainer: {
+    flex: 1,
+  },
+  topLabel: {
+    fontSize: 12,
+    fontWeight: "500",
+    marginBottom: 4,
+  },
+  inputWrapper: {
+    borderBottomWidth: 1,
+    paddingBottom: 8,
   },
   textInput: {
     color: defaultStyles.colors.dark,
     fontSize: 16,
-    padding: 0, // remove default padding to match MUI
+    paddingVertical: 8,
+    minHeight: 40,
   },
 });
 
