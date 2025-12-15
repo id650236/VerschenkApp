@@ -11,8 +11,7 @@ const AccountNavigator = () => (
       presentation: "card",
     }}
   >
-    <Stack.Screen name="AccountHome" component={AccountScreen} />
-    <Stack.Screen name="Messages" component={MessagesScreen} />
+    <Stack.Screen name="Profile" component={AccountScreen} />
   </Stack.Navigator>
 );
 

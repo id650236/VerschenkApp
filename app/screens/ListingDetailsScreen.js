@@ -110,8 +110,21 @@ function ListingDetailsScreen({ route }) {
     );
   };
 
+  // Use the actual user info from API response
+  const sellerName = listing.userName || "";
+  const sellerEmail = listing.userEmail || "";
+
+  // Create subTitle based on userListingsCount
+  const getSellerSubTitle = () => {
+    if (listing.userListingsCount === 1) return "1 Listing";
+    if (listing.userListingsCount > 1)
+      return `${listing.userListingsCount} Listings`;
+    return "New Seller";
+  };
+
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      {/* Increased image height */}
       <View style={styles.imageSection}>
         {listing.images.length > 0 ? (
           <>
@@ -151,25 +164,45 @@ function ListingDetailsScreen({ route }) {
           </View>
         )}
 
+        {/* Reduced spacing between sections */}
         {listing.category && (
           <View style={styles.infoContainer}>
             <View style={styles.divider} />
             <Text style={styles.sectionTitle}>Category</Text>
             <View style={styles.categoryTag}>
-              <Text style={styles.categoryText}>{listing.category.label}</Text>
+              <Text style={styles.categoryText}>
+                {listing.category.name || listing.category.label || "Other"}
+              </Text>
             </View>
           </View>
         )}
 
+        {/* Reduced vertical spacing in user section */}
         <View style={styles.userContainer}>
           <View style={styles.divider} />
           <Text style={styles.sectionTitle}>Seller Information</Text>
-          <ListItem
-            image={require("../assets/mosh.jpg")}
-            title="Test User"
-            subTitle="5 Listings"
-            showChevron
-          />
+          <View style={styles.userInfo}>
+            <ListItem
+              image={require("../assets/mosh.jpg")}
+              title={sellerName}
+              subTitle={getSellerSubTitle()}
+              showChevron
+              style={styles.listItem}
+            />
+
+            {/* Email now appears next to the user info */}
+            {sellerEmail && (
+              <View style={styles.emailContainer}>
+                <MaterialCommunityIcons
+                  name="email"
+                  size={16}
+                  color={colors.medium}
+                  style={styles.emailIcon}
+                />
+                <Text style={styles.emailText}>{sellerEmail}</Text>
+              </View>
+            )}
+          </View>
         </View>
       </View>
     </ScrollView>
@@ -181,16 +214,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.white,
   },
+
   imageSection: {
-    height: 350,
+    height: 400,
     position: "relative",
   },
   imageList: {
-    height: 350,
+    height: 400,
   },
   imageContainer: {
     width: screenWidth,
-    height: 350,
+    height: 400,
     position: "relative",
   },
   image: {
@@ -249,7 +283,7 @@ const styles = StyleSheet.create({
   },
   noImageContainer: {
     width: screenWidth,
-    height: 350,
+    height: 400,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.lighter,
@@ -260,18 +294,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   detailsContainer: {
-    padding: 24,
+    padding: 20,
     backgroundColor: colors.white,
   },
   title: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: "700",
     color: colors.dark,
-    marginBottom: 16,
-    lineHeight: 34,
+    marginBottom: 12,
   },
   descriptionContainer: {
-    marginBottom: 24,
+    marginBottom: 16,
   },
   description: {
     fontSize: 16,
@@ -279,21 +312,24 @@ const styles = StyleSheet.create({
     color: colors.medium,
   },
   infoContainer: {
-    marginBottom: 24,
+    marginBottom: 16,
   },
   userContainer: {
-    marginBottom: 24,
+    marginBottom: 16,
+  },
+  userInfo: {
+    marginTop: 8,
   },
   divider: {
     height: 1,
     backgroundColor: colors.lightGray,
-    marginVertical: 20,
+    marginVertical: 12,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: "600",
     color: colors.dark,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   categoryTag: {
     backgroundColor: colors.lighter,
@@ -308,6 +344,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.dark,
     fontWeight: "500",
+  },
+  listItem: {
+    marginBottom: 8,
+  },
+  emailContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 6,
+    marginLeft: 15,
+  },
+  emailIcon: {
+    marginRight: 6,
+  },
+  emailText: {
+    fontSize: 14,
+    color: colors.medium,
   },
 });
 
