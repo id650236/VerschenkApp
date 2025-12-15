@@ -1,63 +1,66 @@
-import React from "react";
-import { StyleSheet, View, FlatList } from "react-native";
+import React, { useContext } from "react";
+import { StyleSheet, View, Text } from "react-native";
 
-import { ListItem, ListItemSeparator } from "../components/lists";
+import { ListItem } from "../components/lists";
 import colors from "../config/colors";
 import Icon from "../components/Icon";
-import routes from "../navigation/routes";
 import Screen from "../components/Screen";
-
-const menuItems = [
-  {
-    title: "My Listings",
-    icon: {
-      name: "format-list-bulleted",
-      backgroundColor: colors.primary,
-    },
-  },
-  {
-    title: "My Messages",
-    icon: {
-      name: "email",
-      backgroundColor: colors.secondary,
-    },
-    targetScreen: routes.MESSAGES,
-  },
-];
+import AuthContext from "../auth/context";
+import authStorage from "../auth/storage";
 
 function AccountScreen({ navigation }) {
+  const { user, setUser } = useContext(AuthContext);
+
+  const handleLogOut = () => {
+    setUser(null);
+    authStorage.removeToken();
+  };
+
   return (
     <Screen style={styles.screen}>
-      <View style={styles.container}>
+      {/* User Profile Card */}
+      <View style={styles.profileCard}>
         <ListItem
-          title="Test User"
-          subTitle="testuser@gmail.com"
+          title={user?.name || "User"}
+          subTitle={user?.email || "No email"}
           image={require("../assets/mosh.jpg")}
+          showChevron={false}
         />
       </View>
-      <View style={styles.container}>
-        <FlatList
-          data={menuItems}
-          keyExtractor={(menuItem) => menuItem.title}
-          ItemSeparatorComponent={ListItemSeparator}
-          renderItem={({ item }) => (
-            <ListItem
-              title={item.title}
-              IconComponent={
-                <Icon
-                  name={item.icon.name}
-                  backgroundColor={item.icon.backgroundColor}
-                />
-              }
-              onPress={() => navigation.navigate(item.targetScreen)}
+
+      {/* Action Buttons */}
+      <View style={styles.actionsContainer}>
+        <View style={styles.sectionTitle}>
+          <Text style={styles.sectionTitleText}>Account</Text>
+        </View>
+
+        <ListItem
+          title="My Listings"
+          IconComponent={
+            <Icon
+              name="format-list-bulleted"
+              backgroundColor={colors.primary}
+              size={40}
             />
-          )}
+          }
+          onPress={() => {
+            // navigation.navigate("MyListings");
+          }}
+          showChevron={true}
+        />
+
+        <View style={styles.separator} />
+
+        <ListItem
+          title="Log Out"
+          IconComponent={
+            <Icon name="logout" backgroundColor="#ffe66d" size={40} />
+          }
+          onPress={handleLogOut}
+          showChevron={false}
+          titleStyle={styles.logoutTitle}
         />
       </View>
-      <ListItem
-        title="Log Out"
-        IconComponent={<Icon name="logout" backgroundColor="#ffe66d" />}
-      />
     </Screen>
   );
 }
@@ -65,9 +68,47 @@ function AccountScreen({ navigation }) {
 const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.light,
+    padding: 15,
   },
-  container: {
-    marginVertical: 20,
+  profileCard: {
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    marginBottom: 25,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    overflow: "hidden",
+  },
+  actionsContainer: {
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    overflow: "hidden",
+  },
+  sectionTitle: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.lightGray,
+  },
+  sectionTitleText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.medium,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: colors.lightGray,
+    marginHorizontal: 16,
+  },
+  logoutTitle: {
+    color: "#d32f2f",
+    fontWeight: "500",
   },
 });
 

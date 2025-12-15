@@ -1,19 +1,21 @@
 import React from "react";
-import { ImageBackground, StyleSheet, View, Image, Text } from "react-native";
+import { StyleSheet, View, Image, Text } from "react-native";
 
 import Button from "../components/Button";
 import routes from "../navigation/routes";
 
 function WelcomeScreen({ navigation }) {
   return (
-    <ImageBackground
-      blurRadius={10}
-      style={styles.background}
-      source={require("../assets/background.jpg")}
-    >
+    <View style={styles.background}>
       <View style={styles.logoContainer}>
-        <Image style={styles.logo} source={require("../assets/logo-red.png")} />
-        <Text style={styles.tagline}>Sell What You Don't Need</Text>
+        <Image
+          style={styles.logo}
+          source={require("../assets/logo-blue.png")}
+        />
+        <Text style={styles.tagline}>Welcome to VerschenkApp</Text>
+        <Text style={styles.subtitle}>
+          Find and share items with your community
+        </Text>
       </View>
       <View style={styles.buttonsContainer}>
         <Button
@@ -26,33 +28,47 @@ function WelcomeScreen({ navigation }) {
           onPress={() => navigation.navigate(routes.REGISTER)}
         />
       </View>
-    </ImageBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   background: {
     flex: 1,
-    justifyContent: "flex-end",
+    justifyContent: "space-between",
     alignItems: "center",
+    backgroundColor: "#ffffff",
+    paddingVertical: 50,
+  },
+  logoContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
+  logo: {
+    width: 120,
+    height: 120,
+    marginBottom: 20,
+  },
+  tagline: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: "#333",
+    textAlign: "center",
+    marginBottom: 10,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: "#666",
+    textAlign: "center",
+    lineHeight: 24,
+    paddingHorizontal: 20,
   },
   buttonsContainer: {
     padding: 20,
     width: "100%",
-  },
-  logo: {
-    width: 100,
-    height: 100,
-  },
-  logoContainer: {
-    position: "absolute",
-    top: 70,
-    alignItems: "center",
-  },
-  tagline: {
-    fontSize: 25,
-    fontWeight: "600",
-    paddingVertical: 20,
+    paddingBottom: 40,
   },
 });
 
