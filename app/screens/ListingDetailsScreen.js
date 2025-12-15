@@ -16,7 +16,8 @@ import Text from "../components/Text";
 
 const { width: screenWidth } = Dimensions.get("window");
 
-function ListingDetailsScreen({ route }) {
+function ListingDetailsScreen({ route, navigation }) {
+  // Added navigation prop
   const listing = route.params;
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef(null);
@@ -34,6 +35,16 @@ function ListingDetailsScreen({ route }) {
     const slideSize = screenWidth;
     const index = Math.round(event.nativeEvent.contentOffset.x / slideSize);
     setActiveIndex(index);
+  };
+
+  // Navigate to seller's listings
+  const handleSellerListingsPress = () => {
+    if (listing.userId) {
+      navigation.navigate("GiverListings", {
+        userId: listing.userId,
+        userName: listing.userName || "Giver",
+      });
+    }
   };
 
   const renderImage = ({ item, index }) => (
@@ -114,7 +125,7 @@ function ListingDetailsScreen({ route }) {
   const sellerName = listing.userName || "";
   const sellerEmail = listing.userEmail || "";
 
-  // Create subTitle based on userListingsCount
+  // Create clickable subTitle based on userListingsCount
   const getSellerSubTitle = () => {
     if (listing.userListingsCount === 1) return "1 Listing";
     if (listing.userListingsCount > 1)
@@ -124,7 +135,6 @@ function ListingDetailsScreen({ route }) {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Increased image height */}
       <View style={styles.imageSection}>
         {listing.images.length > 0 ? (
           <>
@@ -164,7 +174,6 @@ function ListingDetailsScreen({ route }) {
           </View>
         )}
 
-        {/* Reduced spacing between sections */}
         {listing.category && (
           <View style={styles.infoContainer}>
             <View style={styles.divider} />
@@ -177,20 +186,38 @@ function ListingDetailsScreen({ route }) {
           </View>
         )}
 
-        {/* Reduced vertical spacing in user section */}
         <View style={styles.userContainer}>
           <View style={styles.divider} />
           <Text style={styles.sectionTitle}>Seller Information</Text>
-          <View style={styles.userInfo}>
-            <ListItem
-              image={require("../assets/mosh.jpg")}
-              title={sellerName}
-              subTitle={getSellerSubTitle()}
-              showChevron
-              style={styles.listItem}
-            />
 
-            {/* Email now appears next to the user info */}
+          {/* Seller info with clickable listings count */}
+          <View style={styles.sellerInfoCard}>
+            <View style={styles.sellerMainInfo}>
+              <Image
+                source={require("../assets/mosh.jpg")}
+                style={styles.sellerImage}
+              />
+              <View style={styles.sellerTextInfo}>
+                <Text style={styles.sellerName}>{sellerName}</Text>
+                {/* Clickable listings count */}
+                <TouchableOpacity
+                  onPress={handleSellerListingsPress}
+                  disabled={!listing.userId}
+                >
+                  <Text style={styles.listingsCount}>
+                    {getSellerSubTitle()}
+                    <MaterialCommunityIcons
+                      name="chevron-right"
+                      size={14}
+                      color={colors.primary}
+                      style={styles.chevronIcon}
+                    />
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Email */}
             {sellerEmail && (
               <View style={styles.emailContainer}>
                 <MaterialCommunityIcons
@@ -214,7 +241,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.white,
   },
-
   imageSection: {
     height: 400,
     position: "relative",
@@ -302,6 +328,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.dark,
     marginBottom: 12,
+    lineHeight: 32,
   },
   descriptionContainer: {
     marginBottom: 16,
@@ -316,9 +343,6 @@ const styles = StyleSheet.create({
   },
   userContainer: {
     marginBottom: 16,
-  },
-  userInfo: {
-    marginTop: 8,
   },
   divider: {
     height: 1,
@@ -345,17 +369,52 @@ const styles = StyleSheet.create({
     color: colors.dark,
     fontWeight: "500",
   },
-  listItem: {
-    marginBottom: 8,
+  // New styles for clickable seller info
+  sellerInfoCard: {
+    backgroundColor: colors.lighter,
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 8,
+  },
+  sellerMainInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  sellerImage: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    marginRight: 12,
+  },
+  sellerTextInfo: {
+    flex: 1,
+  },
+  sellerName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.dark,
+    marginBottom: 4,
+  },
+  listingsCount: {
+    fontSize: 14,
+    color: colors.primary,
+    fontWeight: "500",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  chevronIcon: {
+    marginLeft: 4,
   },
   emailContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 6,
-    marginLeft: 15,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.light,
   },
   emailIcon: {
-    marginRight: 6,
+    marginRight: 8,
   },
   emailText: {
     fontSize: 14,

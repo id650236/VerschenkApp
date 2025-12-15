@@ -16,6 +16,11 @@ function AccountScreen({ navigation }) {
     authStorage.removeToken();
   };
 
+  // Navigate to My Listings screen
+  const handleMyListingsPress = () => {
+    navigation.navigate("MyListings");
+  };
+
   return (
     <Screen style={styles.screen}>
       {/* User Profile Card */}
@@ -43,9 +48,7 @@ function AccountScreen({ navigation }) {
               size={40}
             />
           }
-          onPress={() => {
-            // navigation.navigate("MyListings");
-          }}
+          onPress={handleMyListingsPress} // Updated to use navigation
           showChevron={true}
         />
 
