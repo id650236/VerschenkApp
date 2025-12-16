@@ -77,15 +77,6 @@ function GiverListingsScreen({ route, navigation }) {
         </>
       ) : (
         <>
-          <View style={styles.header}>
-            <RNText style={styles.headerTitle}>
-              {userName}'s Listings ({sellerListings.length})
-            </RNText>
-            <RNText style={styles.headerSubtitle}>
-              View all items from this seller
-            </RNText>
-          </View>
-
           <FlatList
             showsVerticalScrollIndicator={false}
             data={sellerListings}

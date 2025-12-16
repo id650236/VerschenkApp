@@ -1,5 +1,5 @@
-import React, { useState, useContext } from "react";
-import { StyleSheet } from "react-native";
+import React, { useState, useContext, useCallback } from "react";
+import { StyleSheet, Alert } from "react-native";
 import * as Yup from "yup";
 
 import {
@@ -12,7 +12,6 @@ import CategoryPickerItem from "../components/CategoryPickerItem";
 import Screen from "../components/Screen";
 import FormImagePicker from "../components/forms/FormImagePicker";
 import listingsApi from "../api/listings";
-import useLocation from "../hooks/useLocation";
 import UploadScreen from "./UploadScreen";
 import AuthContext from "../auth/context";
 
@@ -20,7 +19,9 @@ const validationSchema = Yup.object().shape({
   title: Yup.string().required().min(1).label("Title"),
   description: Yup.string().label("Description"),
   category: Yup.object().required().nullable().label("Category"),
-  images: Yup.array().min(1, "Please select at least one image."),
+  images: Yup.array()
+    .min(1, "Please select at least one image.")
+    .max(3, "You can only upload up to 3 images."),
 });
 
 const categories = [
@@ -80,123 +81,139 @@ const categories = [
   },
 ];
 
-function ListingEditScreen() {
-  const location = useLocation();
+function ListingEditScreen({ navigation }) {
   const { user } = useContext(AuthContext);
   const [uploadVisible, setUploadVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const [uploadMessage, setUploadMessage] = useState("Uploading...");
 
-  const handleSubmit = async (listing, { resetForm }) => {
-    console.log("Submitting form data:", listing);
-    console.log("Current user:", user);
+  const handleSubmit = useCallback(
+    async (listing, { resetForm }) => {
+      console.log("Submitting form data:", listing);
 
-    setProgress(0);
-    setUploadMessage("Uploading...");
-    setUploadVisible(true);
+      setProgress(0);
+      setUploadMessage("Uploading...");
+      setUploadVisible(true);
 
-    try {
-      // Check if category is selected
-      if (!listing.category || !listing.category.value) {
-        alert("Please select a category");
-        setUploadVisible(false);
-        return;
-      }
+      try {
+        // Check if category is selected
+        if (!listing.category || !listing.category.value) {
+          Alert.alert("Error", "Please select a category");
+          setUploadVisible(false);
+          return;
+        }
 
-      // Prepare data with user ID
-      const formData = new FormData();
+        // Check if images exceed maximum
+        if (listing.images && listing.images.length > 3) {
+          Alert.alert("Error", "You can only upload up to 3 images");
+          setUploadVisible(false);
+          return;
+        }
 
-      // Add all form fields
-      formData.append("title", listing.title);
-      formData.append("description", listing.description || "");
-      formData.append("categoryId", listing.category.value.toString());
+        // Prepare data with user ID
+        const formData = new FormData();
 
-      // FIX: Your user object has 'userId' not 'id'
-      if (user?.userId) {
-        // Changed from user?.id to user?.userId
-        formData.append("userId", user.userId.toString()); // Changed from user.id
-        console.log("Adding userId to formData:", user.userId);
-      } else if (user?.id) {
-        // Fallback check
-        formData.append("userId", user.id.toString());
-        console.log("Adding id to formData:", user.id);
-      } else {
-        console.log("No user ID available, checking user object:", user);
-      }
+        // Add all form fields
+        formData.append("title", listing.title);
+        formData.append("description", listing.description || "");
+        formData.append("categoryId", listing.category.value.toString());
 
-      // Add location if available
-      if (location) {
-        formData.append("location", JSON.stringify(location));
-      }
+        if (user?.userId) {
+          formData.append("userId", user.userId.toString());
+        } else if (user?.id) {
+          formData.append("userId", user.id.toString());
+        } else {
+          console.log("No user ID available");
+          Alert.alert("Error", "User not logged in");
+          setUploadVisible(false);
+          return;
+        }
 
-      // Add images - check if images is an array
-      if (listing.images && Array.isArray(listing.images)) {
-        listing.images.forEach((image, index) => {
-          // Check if image is a string (file path) or object
-          const imageUri = typeof image === "string" ? image : image.uri;
-          if (imageUri) {
-            formData.append("images", {
-              uri: imageUri,
-              type: "image/jpeg",
-              name: `image_${index}.jpg`,
-            });
+        // Add images - optimized for performance
+        if (listing.images && Array.isArray(listing.images)) {
+          listing.images.forEach((image, index) => {
+            const imageUri = typeof image === "string" ? image : image.uri;
+            if (imageUri) {
+              formData.append("images", {
+                uri: imageUri,
+                type: "image/jpeg",
+                name: `image_${Date.now()}_${index}.jpg`,
+              });
+            }
+          });
+        }
+
+        console.log("FormData prepared, making API call...");
+
+        // Create a debounced progress updater
+        let lastUpdate = 0;
+        const updateProgress = (uploaded, total) => {
+          const now = Date.now();
+          // Only update every 100ms to prevent too many re-renders
+          if (now - lastUpdate > 100 || uploaded === total) {
+            const calculatedProgress = total > 0 ? (uploaded / total) * 100 : 0;
+            setProgress(calculatedProgress);
+            lastUpdate = now;
           }
-        });
-      }
+        };
 
-      console.log("FormData prepared, making API call...");
+        // Make API call with FormData
+        const result = await listingsApi.addListing(formData, updateProgress);
 
-      // Make API call with FormData
-      const result = await listingsApi.addListing(formData, (progress) => {
-        console.log("Upload progress:", progress);
-        setProgress(progress);
-      });
+        console.log("API response:", result);
 
-      console.log("API response:", result);
+        if (!result.ok) {
+          console.error("API error details:", result);
 
-      if (!result.ok) {
-        console.error("API error details:", {
-          status: result.status,
-          problem: result.problem,
-          data: result.data,
-        });
+          setUploadMessage("Upload failed");
+          setTimeout(() => {
+            setUploadVisible(false);
+          }, 1500);
 
+          let errorMessage = "Could not save the listing";
+          if (result.data?.message) {
+            errorMessage = result.data.message;
+          } else if (result.problem === "NETWORK_ERROR") {
+            errorMessage = "Network error. Please check your connection.";
+          } else if (result.problem === "SERVER_ERROR") {
+            errorMessage = "Server error. Please try again later.";
+          }
+
+          Alert.alert("Upload Failed", errorMessage);
+          return;
+        }
+
+        console.log("Listing saved successfully!");
+        setUploadMessage("Upload complete!");
+        setProgress(100);
+
+        setTimeout(() => {
+          setUploadVisible(false);
+          resetForm();
+          setProgress(0);
+          Alert.alert("Success", "Listing posted successfully!", [
+            {
+              text: "OK",
+              onPress: () => {
+                // Navigate back or to listings screen
+                if (navigation) {
+                  navigation.goBack();
+                }
+              },
+            },
+          ]);
+        }, 1000);
+      } catch (error) {
+        console.error("Unexpected error:", error);
         setUploadMessage("Upload failed");
         setTimeout(() => {
           setUploadVisible(false);
         }, 1500);
-
-        let errorMessage = "Could not save the listing";
-        if (result.data?.message) {
-          errorMessage = result.data.message;
-        } else if (result.problem === "NETWORK_ERROR") {
-          errorMessage = "Network error. Please check your connection.";
-        } else if (result.problem === "SERVER_ERROR") {
-          errorMessage = "Server error. Please try again later.";
-        }
-
-        return alert(errorMessage);
+        Alert.alert("Error", "An error occurred: " + error.message);
       }
-
-      console.log("Listing saved successfully!");
-      setUploadMessage("Upload complete!");
-      setProgress(100);
-
-      setTimeout(() => {
-        setUploadVisible(false);
-        resetForm();
-        setProgress(0);
-      }, 1000);
-    } catch (error) {
-      console.error("Unexpected error:", error);
-      console.error("Error details:", error.message, error.stack);
-      setUploadMessage("Upload failed");
-      setTimeout(() => {
-        setUploadVisible(false);
-      }, 1500);
-      alert("An error occurred: " + error.message);
-    }
-  };
+    },
+    [user, navigation]
+  );
 
   return (
     <Screen style={styles.container}>
@@ -216,7 +233,7 @@ function ListingEditScreen() {
         onSubmit={handleSubmit}
         validationSchema={validationSchema}
       >
-        <FormImagePicker name="images" />
+        <FormImagePicker name="images" maxImages={3} />
         <FormField maxLength={255} name="title" placeholder="Title" />
         <FormField
           maxLength={255}
@@ -245,4 +262,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default ListingEditScreen;
+export default React.memo(ListingEditScreen);

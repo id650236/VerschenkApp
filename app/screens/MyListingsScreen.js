@@ -75,9 +75,6 @@ function MyListingsScreen({ navigation }) {
             <AppText style={styles.headerTitle}>
               My Listings ({listings.length})
             </AppText>
-            <AppText style={styles.headerSubtitle}>
-              Items you've posted for giveaway
-            </AppText>
           </View>
 
           <FlatList
